@@ -37,6 +37,28 @@ cd ../quant-engine
 - **Dispositivo físico (APK o Expo Go)**: en la pantalla de login tocá **"Servidor: …"** y poné `http://<IP-LAN-de-tu-PC>:8000` (misma WiFi; ej. `http://192.168.0.185:8000`). También se puede cambiar luego en **Cuenta**; al guardar se cierra la sesión para reconectar.
 - En Expo Go también sirve `EXPO_PUBLIC_API_URL=http://192.168.X.X:8000 npx expo start`.
 
+## Producción (release)
+
+- **API por defecto en release**: `https://meridian-api.adelgann.dev` (en desarrollo/Expo Go sigue usando `10.0.2.2`/`localhost`, y se puede sobrescribir en Login → Servidor o Cuenta).
+- **Dev-login oculto en release** (solo `__DEV__`); el backend de producción además lo tiene deshabilitado (`APP_ENV=production`).
+- **Web de producción**: `https://meridian.adelgann.dev` · **API**: `https://meridian-api.adelgann.dev`.
+- **Íconos de marca** generados en `assets/` (fondo `#0b0b10` + logo azul).
+- **Firma release** con keystore propio en `credentials/` (no versionado):
+  - `credentials/meridian-release.keystore` · alias `meridian` · DN `CN=Meridian, OU=Mobile, O=Adelgann, L=Caracas, ST=Distrito Capital, C=VE`
+  - `credentials/keystore.properties` (passwords). **Guardá un backup de ambos**: para actualizar la app en Play Store hay que firmar con la misma key.
+- **Build reproducible**:
+  ```bash
+  export ANDROID_HOME="$HOME/Android/Sdk"
+  export JAVA_HOME="$HOME/.jdks/jdk-17.0.12+7"
+  cd mobile
+  ./scripts/build-android-production.sh
+  ```
+  Hace `expo prebuild --clean`, inyecta la firma release en `android/app/build.gradle` y compila `assembleRelease` + `bundleRelease`.
+- **Salidas** en `dist/` (ignorado por git):
+  - `dist/meridian-1.0.0-release.apk` (~46 MB) — instalar directo / distribución fuera de Play Store.
+  - `dist/meridian-1.0.0-release.aab` (~32 MB) — subir a Google Play Console.
+- Verificado: APK/AAB firmados por `CN=Meridian` (V2), ABIs `arm64-v8a` + `x86_64`, bundle con `https://meridian-api.adelgann.dev`.
+
 ## APK para test
 
 APK release generado en **`dist/meridian-1.0.0-test.apk`** (46 MB, package `com.meridian.app`, minSdk 24, targetSdk 36, ABIs `arm64-v8a` y `x86_64`, firmado con keystore debug para pruebas, `usesCleartextTraffic=true` para HTTP local).

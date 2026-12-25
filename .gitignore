@@ -47,3 +47,6 @@ yarn-error.*
 .env
 .env.local
 .env.*.local
+
+# signing credentials (no versionar)
+credentials/

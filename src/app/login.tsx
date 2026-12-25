@@ -185,7 +185,7 @@ export default function LoginScreen() {
             )}
           </Pressable>
 
-          {devEnabled && (
+          {__DEV__ && devEnabled && (
             <Pressable
               onPress={onDevLogin}
               disabled={submitting}

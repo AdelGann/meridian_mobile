@@ -1,10 +1,12 @@
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const fallback =
+const PROD_URL = "https://meridian-api.adelgann.dev";
+const devFallback =
   Platform.OS === "android" ? "http://10.0.2.2:8000" : "http://localhost:8000";
 const defaultUrl =
-  process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") || fallback;
+  process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  (__DEV__ ? devFallback : PROD_URL);
 
 let apiUrl = defaultUrl;
 

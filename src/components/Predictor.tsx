@@ -115,6 +115,10 @@ export default function Predictor({
       )}
       {error && !result && <Text style={styles.err}>{error}</Text>}
 
+      {result && (
+        <Text style={styles.sectionTitle}>Velas bajas y altas más probables para invertir</Text>
+      )}
+
       {result?.horizons?.map((h) => {
         const max = h.max_reached;
         const min = h.min_reached;
@@ -212,6 +216,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: { color: colors.fg, fontSize: 15, fontWeight: "600" },
+  sectionTitle: {
+    color: colors.fg,
+    fontSize: 13,
+    fontWeight: "600",
+    marginTop: 4,
+    marginBottom: 8,
+  },
   sub: { color: colors.muted, fontSize: 11, marginTop: 2, marginBottom: 10 },
   muted: { color: colors.muted, fontSize: 13, marginVertical: 6 },
   err: { color: colors.bad, fontSize: 13, marginVertical: 6 },
