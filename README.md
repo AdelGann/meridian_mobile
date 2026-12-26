@@ -37,6 +37,13 @@ cd ../quant-engine
 - **Dispositivo físico (APK o Expo Go)**: en la pantalla de login tocá **"Servidor: …"** y poné `http://<IP-LAN-de-tu-PC>:8000` (misma WiFi; ej. `http://192.168.0.185:8000`). También se puede cambiar luego en **Cuenta**; al guardar se cierra la sesión para reconectar.
 - En Expo Go también sirve `EXPO_PUBLIC_API_URL=http://192.168.X.X:8000 npx expo start`.
 
+## Gráfico, operar y precisión (v1.0.0 release)
+
+- **Gráfico completo** en el detalle: 90 velas con scroll horizontal, volumen, ejes de precio/tiempo, EMA50/EMA200, líneas de soporte/resistencia, precio en vivo y refresco silencioso de velas/score cada 60 s.
+- **Paper trading en el detalle** (`Operar · Paper`): comprar por monto USD, vender cantidad o Máx, posición con entrada y P&L en vivo, historial de órdenes y saldo inicial virtual de $10,000; se guarda en `AsyncStorage` (`meridian:paper`).
+- **Medidores cortos y precisos**: etiquetas y pistas del Score/Predictor acortadas (RSI, Sobre soporte, rango p25–p75, Alcista/Bajista, objetivo en duración → precio).
+- **Cálculos de soportes/resistencias** (backend): pivote `k` por timeframe (`1d/1w → 2`, `1h/4h → 3`, `15m/30m → 4`, `1m/5m → 5`) y umbral de clustering adaptativo `0.8 × ATR%` (clamp 0.3%–5%). Evita niveles fragmentados o antiguos en 1D (ej. BTC 1D usa soporte ~45,058 con 2 toques).
+
 ## Producción (release)
 
 - **API por defecto en release**: `https://meridian-api.adelgann.dev` (en desarrollo/Expo Go sigue usando `10.0.2.2`/`localhost`, y se puede sobrescribir en Login → Servidor o Cuenta).

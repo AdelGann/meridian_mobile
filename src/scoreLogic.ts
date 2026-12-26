@@ -16,8 +16,6 @@ export type BreakdownItem = {
 
 export function buildBreakdown(score: Score | null): BreakdownItem[] {
   const dist = score?.dist_support;
-  const drop =
-    dist != null ? Math.max(0, (dist / (100 + dist)) * 100) : null;
 
   return [
     {
@@ -26,9 +24,9 @@ export function buildBreakdown(score: Score | null): BreakdownItem[] {
       value: score ? round1(score.trend_score ?? 0) : null,
       hint: score?.ema_state
         ? score.ema_state === "above"
-          ? "precio sobre EMA200 (alcista)"
-          : "precio bajo EMA200 (bajista)"
-        : "50 = precio en EMA200",
+          ? "Precio > EMA200"
+          : "Precio < EMA200"
+        : "Precio = EMA200",
     },
     {
       label: "Soporte",
@@ -36,31 +34,31 @@ export function buildBreakdown(score: Score | null): BreakdownItem[] {
       value: score ? round1(score.support_score ?? 0) : null,
       hint:
         dist != null
-          ? `precio ${dist >= 0 ? "+" : ""}${dist.toFixed(2)}% sobre soporte · caída: ${drop?.toFixed(
-              2,
-            )}%${touchesText(score?.support_touches)}`
-          : "cercanía a un soporte",
+          ? `Precio ${dist >= 0 ? "+" : ""}${dist.toFixed(2)}% vs soporte${touchesText(
+              score?.support_touches,
+            )}`
+          : "Cercanía a soporte",
     },
     {
-      label: "RSI (sobreventa)",
+      label: "RSI",
       weight: 0.25,
       value: score ? round1(score.rsi_score ?? 0) : null,
       hint:
         score?.rsi != null
-          ? `RSI real ${score.rsi.toFixed(2)}${
+          ? `RSI ${score.rsi.toFixed(1)}${
               score.rsi >= 70
                 ? " · sobrecompra"
                 : score.rsi <= 30
                   ? " · sobreventa"
                   : ""
             }`
-          : "más alto = más sobrevendido",
+          : "RSI",
     },
     {
       label: "Volumen",
       weight: 0.15,
       value: score ? round1(score.volume_score ?? 0) : null,
-      hint: ">50 = volumen confirma (última vela cerrada)",
+      hint: (score?.volume_score ?? 0) >= 50 ? "Confirma" : "Bajo",
     },
   ];
 }
@@ -107,7 +105,7 @@ export function buildMetrics(
       tone: "fg",
     },
     {
-      label: "Precio sobre soporte",
+      label: "Sobre soporte",
       value:
         score?.dist_support != null
           ? `${score.dist_support >= 0 ? "+" : ""}${score.dist_support.toFixed(2)}%`
@@ -147,14 +145,11 @@ export function etaLabel(score: Score | null): string | null {
   if (h < 1) dur = `~${Math.max(1, Math.round(h * 60))} min`;
   else if (h < 48) dur = `~${h.toFixed(1)} h`;
   else if (h < 24 * 14) dur = `~${(h / 24).toFixed(1)} días`;
-  else dur = `~${(h / (24 * 7)).toFixed(1)} semanas`;
-  const candles = score.eta_candles ? ` · ${score.eta_candles} velas` : "";
+  else dur = `~${(h / (24 * 7)).toFixed(1)} sem.`;
   const target =
     score.eta_target != null
-      ? `~$${score.eta_target.toLocaleString("en-US", { maximumFractionDigits: 4 })}`
+      ? `$${score.eta_target.toLocaleString("en-US", { maximumFractionDigits: 4 })}`
       : null;
-  const suffix = target ? ` a ${target}` : "";
-  return score.action === "BUY"
-    ? `Objetivo en ${dur}${candles}${suffix}`
-    : `Esperar ${dur}${candles}${suffix}`;
+  const prefix = score.action === "BUY" ? "Objetivo" : "Esperar";
+  return target ? `${prefix} ${dur} → ${target}` : `${prefix} ${dur}`;
 }

@@ -25,9 +25,30 @@ import CandlestickChart, {
   type LinePoint,
 } from "@/components/CandlestickChart";
 import Predictor from "@/components/Predictor";
+import PaperTrade from "@/components/PaperTrade";
 import { buildBreakdown, buildMetrics, etaLabel } from "@/scoreLogic";
 import { colors } from "@/theme";
 import { INTERVALS, fmtPrice, timeAgo, type Interval } from "@/format";
+
+type RawCandle = {
+  openTime: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume?: number;
+};
+
+function toChartCandles(list: RawCandle[]): ChartCandle[] {
+  return list.map((x) => ({
+    time: Math.floor(new Date(x.openTime).getTime() / 1000),
+    open: x.open,
+    high: x.high,
+    low: x.low,
+    close: x.close,
+    volume: x.volume,
+  }));
+}
 
 const TONE: Record<string, string> = {
   good: colors.good,
@@ -88,16 +109,7 @@ export default function DetailScreen() {
         }
       }
       if (c.status === "fulfilled" && c.value.length >= 5) {
-        setCandles(
-          c.value.map((x) => ({
-            time: Math.floor(new Date(x.openTime).getTime() / 1000),
-            open: x.open,
-            high: x.high,
-            low: x.low,
-            close: x.close,
-            volume: x.volume,
-          })),
-        );
+        setCandles(toChartCandles(c.value));
       }
       if (ser.status === "fulfilled" && !ser.value.error) {
         const toSec = (iso: string) =>
@@ -119,6 +131,44 @@ export default function DetailScreen() {
     return () => {
       active = false;
       clearTimeout(t);
+    };
+  }, [symbol, interval]);
+
+  useEffect(() => {
+    let active = true;
+    const id = setInterval(async () => {
+      try {
+        await refreshCandles(symbol, interval, 300);
+        if (!active) return;
+        const [s, c, ser] = await Promise.allSettled([
+          getScore(symbol, interval),
+          getCandles(symbol, interval, 300),
+          getSeries(symbol, interval, 300),
+        ]);
+        if (!active) return;
+        if (s.status === "fulfilled" && !s.value.error) setScore(s.value);
+        if (c.status === "fulfilled" && c.value.length >= 5) {
+          setCandles(toChartCandles(c.value));
+        }
+        if (ser.status === "fulfilled" && !ser.value.error) {
+          const toSec = (iso: string) =>
+            Math.floor(new Date(iso).getTime() / 1000);
+          setEma50(
+            ser.value.points
+              .filter((p) => p.ema50 != null)
+              .map((p) => ({ time: toSec(p.openTime), value: p.ema50 as number })),
+          );
+          setEma200(
+            ser.value.points
+              .filter((p) => p.ema200 != null)
+              .map((p) => ({ time: toSec(p.openTime), value: p.ema200 as number })),
+          );
+        }
+      } catch {}
+    }, 60_000);
+    return () => {
+      active = false;
+      clearInterval(id);
     };
   }, [symbol, interval]);
 
@@ -223,7 +273,7 @@ export default function DetailScreen() {
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <Text style={styles.cardTitle}>
-                Desglose del Score · {interval.toUpperCase()}
+                Score · {interval.toUpperCase()}
               </Text>
               <View
                 style={[
@@ -300,24 +350,32 @@ export default function DetailScreen() {
           <Text style={styles.cardTitle}>Gráfico · {interval.toUpperCase()}</Text>
           <CandlestickChart
             data={candles}
+            interval={interval}
             support={score?.support ?? undefined}
+            resistance={score?.resistance ?? undefined}
             ema50={ema50}
             ema200={ema200}
             livePrice={live.price}
-            height={230}
+            height={310}
           />
           <View style={styles.legend}>
             <Text style={[styles.legendItem, { color: colors.accent }]}>
-              — EMA50
+              EMA50
             </Text>
             <Text style={[styles.legendItem, { color: colors.warn }]}>
-              — EMA200
+              EMA200
             </Text>
             <Text style={[styles.legendItem, { color: colors.good }]}>
-              {`-- soporte`}
+              Soporte
             </Text>
+            <Text style={[styles.legendItem, { color: colors.bad }]}>
+              Resistencia
+            </Text>
+            <Text style={styles.legendItem}>Volumen</Text>
           </View>
         </View>
+
+        <PaperTrade symbol={symbol} price={price} />
 
         <Predictor symbol={symbol} interval={interval} livePrice={live.price} />
 

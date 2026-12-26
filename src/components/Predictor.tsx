@@ -93,21 +93,19 @@ export default function Predictor({
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
-        <Text style={styles.title}>Predicter — rango probable</Text>
+        <Text style={styles.title}>Predicter</Text>
         {(loading || refreshing) && (
           <ActivityIndicator size="small" color={colors.muted} />
         )}
       </View>
       <Text style={styles.sub}>
         {result
-          ? `temporalidad ${result.interval?.toUpperCase()} · precio base ${fmtPrice(
-              result.price,
-            )} · σ/hora (1h) ${
+          ? `${result.interval?.toUpperCase()} · ${fmtPrice(result.price)} · σ/h ${
               result.sigma_hour != null
                 ? `${(result.sigma_hour * 100).toFixed(2)}%`
                 : "—"
-            } · bootstrap ${result.paths ?? "—"} rutas`
-          : `temporalidad ${interval.toUpperCase()} · bootstrap histórico`}
+            }`
+          : `${interval.toUpperCase()} · bootstrap histórico`}
       </Text>
 
       {loading && !result && !error && (
@@ -116,7 +114,7 @@ export default function Predictor({
       {error && !result && <Text style={styles.err}>{error}</Text>}
 
       {result && (
-        <Text style={styles.sectionTitle}>Velas bajas y altas más probables para invertir</Text>
+        <Text style={styles.sectionTitle}>Velas probables para invertir</Text>
       )}
 
       {result?.horizons?.map((h) => {
@@ -131,14 +129,13 @@ export default function Predictor({
             <View style={styles.rowBetween}>
               <Text style={styles.hLabel}>{h.label}</Text>
               <Text style={styles.hBase}>
-                base {h.base} · {h.steps} {h.steps === 1 ? "paso" : "pasos"} · n=
-                {h.n_candles ?? "—"}
+                {h.steps}×{h.base} · {h.n_candles ?? "—"} velas
               </Text>
             </View>
 
             <View style={styles.cols}>
               <View style={styles.col}>
-                <Text style={styles.colTitleBad}>↓ Vela baja (comprar)</Text>
+                <Text style={styles.colTitleBad}>Compra ↓</Text>
                 <View style={styles.priceRow}>
                   <Text style={styles.badPrice}>{fmtPrice(min?.p50)}</Text>
                   <Text style={styles.badgeBad}>
@@ -146,13 +143,12 @@ export default function Predictor({
                   </Text>
                 </View>
                 <Text style={styles.range}>
-                  p25–p75: {fmtPrice(min?.p25)} ({pctText(price, min?.p25)}) –{" "}
-                  {fmtPrice(min?.p75)} ({pctText(price, min?.p75)})
+                  rango {fmtPrice(min?.p25)}–{fmtPrice(min?.p75)}
                 </Text>
               </View>
 
               <View style={styles.col}>
-                <Text style={styles.colTitleGood}>↑ Vela alta (vender)</Text>
+                <Text style={styles.colTitleGood}>Venta ↑</Text>
                 <View style={styles.priceRow}>
                   <Text style={styles.goodPrice}>{fmtPrice(max?.p50)}</Text>
                   <Text style={styles.badgeGood}>
@@ -160,8 +156,7 @@ export default function Predictor({
                   </Text>
                 </View>
                 <Text style={styles.range}>
-                  p25–p75: {fmtPrice(max?.p25)} ({pctText(price, max?.p25)}) –{" "}
-                  {fmtPrice(max?.p75)} ({pctText(price, max?.p75)})
+                  rango {fmtPrice(max?.p25)}–{fmtPrice(max?.p75)}
                 </Text>
               </View>
             </View>
@@ -175,11 +170,11 @@ export default function Predictor({
               </Text>
               <Text style={styles.bias}>
                 <Text style={{ color: colors.good }}>
-                  ↑ {fmtPct(h.close_above)}
+                  Alcista {fmtPct(h.close_above)}
                 </Text>
-                {"  "}
+                {" · "}
                 <Text style={{ color: colors.bad }}>
-                  ↓ {fmtPct(h.close_below)}
+                  Bajista {fmtPct(h.close_below)}
                 </Text>
               </Text>
             </View>
@@ -189,12 +184,9 @@ export default function Predictor({
 
       {result && (
         <Text style={styles.footer}>
-          «Vela baja/alta» = mediana (p50) del mínimo/máximo alcanzado en las
-          rutas simuladas (~50% llegan al menos a ese nivel). Potencial = recorrido
-          mínimo→máximo (no garantiza orden ni comisiones). «↑/↓» = probabilidad de
-          cierre arriba/abajo del precio actual. Se actualiza cada{" "}
-          {refresh.label} según la temporalidad ({interval}) con precio en vivo.
-          Bootstrap histórico, no es certeza ni asesoría.
+          Mediana del mínimo/máximo simulado (~50% de rutas). Potencial = compra
+          → venta; no garantiza orden ni comisiones. Actualiza cada{" "}
+          {refresh.label}. No es certeza ni asesoría.
         </Text>
       )}
     </View>
